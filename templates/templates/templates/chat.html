@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}الشات - منتدى العيال{% endblock %}
+
+{% block extra_head %}
+<style>
+  .chat-box {
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: #0f172a;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    margin-bottom: 16px;
+  }
+  .msg {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .msg.mine {
+    border-color: #0284c7;
+    background: #172554;
+  }
+  .msg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+  .msg-user {
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .msg-text {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.98rem;
+  }
+  .msg-img {
+    margin-top: 8px;
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 10px;
+    display: block;
+  }
+  .locked-banner {
+    background: #78350f;
+    border: 1px solid #f59e0b;
+    color: #fde68a;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+    <h2 style="margin: 0;">سوالف العيال 💬</h2>
+    <a class="nav-btn" href="{{ url_for('chat') }}">تحديث الرسائل</a>
+  </div>
+
+  <div class="chat-box" id="chatBox">
+    {% if messages %}
+      {% for m in messages %}
+        <div class="msg {% if m['user_id'] == session.get('user_id') %}mine{% endif %}">
+          <div class="msg-head">
+            <span class="msg-user">{{ m["username"] }}</span>
+            <span>{{ m["created_at"] }}</span>
+          </div>
+          {% if m["content"] %}
+            <div class="msg-text">{{ m["content"] }}</div>
+          {% endif %}
+          {% if m["image_path"] %}
+            <img class="msg-img" src="{{ url_for('static', filename=m['image_path']) }}" alt="صورة مرسلة">
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="text-align: center; color: #94a3b8; margin: 24px 0;">
+        ما فيه رسائل للحين، ابدأ أول سالفة!
+      </p>
+    {% endif %}
+  </div>
+
+  {% if chat_locked and not session.get("is_admin") %}
+    <div class="locked-banner">
+      الشات مقفل حالياً من قِبل الأدمن 🔒
+    </div>
+  {% else %}
+    <form method="POST" action="{{ url_for('chat') }}" enctype="multipart/form-data">
+      <label for="content">رسالتك</label>
+      <textarea id="content" name="content" rows="2" placeholder="اكتب رسالتك هنا..."></textarea>
+
+      <label for="image">إرفاق صورة (اختياري)</label>
+      <input type="file" id="image" name="image" accept="image/*" style="margin-bottom: 14px; color: #cbd5e1;">
+
+      <button type="submit" class="btn" style="width: 100%;">إرسال</button>
+    </form>
+  {% endif %}
+</div>
+
+<script>
+  const box = document.getElementById("chatBox");
+  if (box) {
+    box.scrollTop = box.scrollHeight;
+  }
+</script>
+{% endblock %}
