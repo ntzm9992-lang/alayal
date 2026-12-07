@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}لوحة الأدمن - منتدى العيال{% endblock %}
+
+{% block extra_head %}
+<style>
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 700px) {
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+  }
+  .item-row {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .inline-form input[type="text"],
+  .inline-form input[type="password"] {
+    width: auto;
+    flex: 1 1 130px;
+    margin-bottom: 0;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <div>
+      <h2 style="margin-bottom: 4px; color: #c084fc;">لوحة تحكم الأدمن 🛡️</h2>
+      <p style="margin: 0; color: #94a3b8; font-size: 0.9rem;">
+        حالة الشات الحالية:
+        {% if chat_locked %}
+          <strong style="color: #fbbf24;">مقفل 🔒</strong>
+        {% else %}
+          <strong style="color: #4ade80;">مفتوح ✅</strong>
+        {% endif %}
+      </p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <form method="POST" action="{{ url_for('admin') }}" style="margin: 0;">
+        <input type="hidden" name="action" value="toggle_lock">
+        <button type="submit" class="btn {% if chat_locked %}btn-success{% else %}btn-danger{% endif %}">
+          {% if chat_locked %}فتح الشات{% else %}قفل الشات{% endif %}
+        </button>
+      </form>
+
+      <form method="POST" action="{{ url_for('admin') }}" style="margin: 0;" onsubmit="return confirm('متأكد تبي تمسح كل رسائل الشات والصور؟');">
+        <input type="hidden" name="action" value="clear_chat">
+        <button type="submit" class="btn btn-danger">مسح الشات كامل</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>إضافة عضو جديد ➕</h3>
+    <form method="POST" action="{{ url_for('admin') }}">
+      <input type="hidden" name="action" value="add_user">
+
+      <label for="new_username">اسم المستخدم</label>
+      <input type="text" id="new_username" name="username" placeholder="مثال: khaled" required>
+
+      <label for="new_user_password">كلمة المرور</label>
+      <input type="password" id="new_user_password" name="password" placeholder="4 أحرف أو أرقام فأكثر" required>
+
+      <button type="submit" class="btn btn-success" style="width: 100%;">إضافة العضو</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>إدارة الأعضاء ({{ users|length }}) 👥</h3>
+    {% for u in users %}
+      <div class="item-row">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <strong>{{ u["username"] }}</strong>
+            {% if u["is_admin"] %}
+              <span class="badge admin">أدمن</span>
+            {% endif %}
+            <div style="font-size: 0.78rem; color: #94a3b8;">انضم: {{ u["created_at"] }}</div>
+          </div>
+
+          {% if not u["is_admin"] %}
+            <form method="POST" action="{{ url_for('admin') }}" style="margin: 0;" onsubmit="return confirm('حذف العضو {{ u['username'] }}؟');">
+              <input type="hidden" name="action" value="delete_user">
+              <input type="hidden" name="user_id" value="{{ u['id'] }}">
+              <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+            </form>
+          {% endif %}
+        </div>
+
+        <form method="POST" action="{{ url_for('admin') }}" class="inline-form">
+          <input type="hidden" name="action" value="reset_password">
+          <input type="hidden" name="user_id" value="{{ u['id'] }}">
+          <input type="text" name="new_pw" placeholder="كلمة مرور جديدة" required>
+          <button type="submit" class="btn btn-sm">تغيير الباسورد</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>الرقابة على الرسائل ({{ messages|length }}) 🗑️</h3>
+  {% if messages %}
+    {% for m in messages %}
+      <div class="item-row">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+          <div>
+            <strong style="color: #38bdf8;">{{ m["username"] }}</strong>
+            <span style="font-size: 0.8rem; color: #94a3b8;">— {{ m["created_at"] }}</span>
+          </div>
+          <form method="POST" action="{{ url_for('admin') }}" style="margin: 0;" onsubmit="return confirm('حذف هذي الرسالة؟');">
+            <input type="hidden" name="action" value="delete_message">
+            <input type="hidden" name="msg_id" value="{{ m['id'] }}">
+            <button type="submit" class="btn btn-danger btn-sm">حذف الرسالة</button>
+          </form>
+        </div>
+        {% if m["content"] %}
+          <p style="margin: 8px 0 0; white-space: pre-wrap;">{{ m["content"] }}</p>
+        {% endif %}
+        {% if m["image_path"] %}
+          <img src="{{ url_for('static', filename=m['image_path']) }}" alt="صورة" style="max-width: 180px; border-radius: 8px; margin-top: 8px; display: block;">
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <p style="color: #94a3b8; margin: 0;">لا توجد رسائل حالياً.</p>
+  {% endif %}
+</div>
+{% endblock %}
